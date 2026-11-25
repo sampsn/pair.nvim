@@ -105,6 +105,9 @@ local function recovery_action(message)
       .. " `opencode auth login`, then use :PairModel to choose a provider/model"
       .. " such as openrouter/openai/gpt-4.1-mini. :PairNew will not remove this restriction."
   end
+  if lower:find("model is not available", 1, true) then
+    return " Use :PairModel to choose an available model."
+  end
   if lower:find(":pairnew", 1, true) then return "" end
   for _, marker in ipairs({ "context limit", "context window", "history limit",
     "session not found", "session expired", "conversation not found",
@@ -406,7 +409,7 @@ run_next = function()
   update_status()
 end
 
-local function ensure_client(callback)
+local function ensure_client(callback, opts)
   if callback then connect_callbacks[#connect_callbacks + 1] = callback end
   if starting then
     return
@@ -426,7 +429,9 @@ local function ensure_client(callback)
     finish_connections(false, spec_err)
     return
   end
-  spec.model = sessions.read_model(current_record) or spec.model
+  local requested_model = not (opts and opts.omit_model)
+    and (sessions.read_model(current_record) or spec.model) or nil
+  spec.model = requested_model
   starting = true
   status_error = false
   update_status()
@@ -462,6 +467,13 @@ local function ensure_client(callback)
     if generation ~= session_generation then return end
     starting = false
     if err then
+      if opts and opts.ignore_unavailable_model and requested_model
+        and error_text(err):find("model is not available", 1, true) then
+        client:stop()
+        client = nil
+        ensure_client(nil, { omit_model = true })
+        return
+      end
       local message = startup_error(config.backend, spec, err)
       ui.add("Pair", "Could not start: " .. message .. "." .. recovery_action(message))
       notice(message, vim.log.levels.ERROR)
@@ -1142,7 +1154,7 @@ function M.model(value)
         end,
       }, select)
     end)
-  end)
+  end, { ignore_unavailable_model = true })
 end
 
 function M.health_info()

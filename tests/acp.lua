@@ -140,13 +140,20 @@ end
 vim.fn.delete(claude_trace)
 vim.fn.delete(claude_session)
 local opencode = assert(backends.resolve("opencode", { command = "codex", agents = {} }))
-assert(opencode.required_mode == "plan" and opencode.args[2] == "--pure",
-  "OpenCode must start in its restricted plan mode")
+assert(opencode.required_mode == "plan" and vim.deep_equal(opencode.args, { "acp" }),
+  "OpenCode must start ACP without flags removed in OpenCode 2.x")
 local permissions = vim.json.decode(opencode.env.OPENCODE_PERMISSION)
 assert(permissions["*"] == "deny" and permissions.read == "allow" and permissions.bash == nil,
   "OpenCode must deny unknown tools and leave shell commands denied")
 assert(opencode.env.OPENCODE_PERMISSION:find('^{"%*":"deny","read":"allow"'),
   "OpenCode catch-all deny must precede inspection tool allows")
+local opencode_config = vim.json.decode(opencode.env.OPENCODE_CONFIG_CONTENT)
+assert(opencode_config.default_agent == "plan" and opencode_config.permission["*"] == "deny"
+  and opencode_config.permission.read == "allow" and opencode_config.permission.bash == nil
+  and opencode_config.permission.shell == nil,
+  "OpenCode 2.x config must deny unknown tools and keep plan mode")
+assert(opencode.env.OPENCODE_CONFIG_CONTENT:find('"permission":{"%*":"deny","read":"allow"', 1),
+  "OpenCode 2.x catch-all deny must precede inspection tool allows")
 local gemini = assert(backends.resolve("gemini", { command = "codex", agents = {} }))
 assert(gemini.required_mode == "plan" and gemini.args[3] == "plan",
   "Gemini must require plan mode")

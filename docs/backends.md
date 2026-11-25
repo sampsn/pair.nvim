@@ -34,6 +34,8 @@ require("pair").setup({
 })
 ```
 
+Pair starts OpenCode with plain `opencode acp`. OpenCode 2.x removed the `--pure` flag used by older Pair releases. The read-only boundary comes from `OPENCODE_CONFIG_CONTENT`, which selects the `plan` agent and appends a catch-all `deny` followed by read/glob/grep/list allows. OpenCode 1.x also gets the same rules through `OPENCODE_PERMISSION`. Without `--pure`, OpenCode 1.x also loads your own external plugins.
+
 OpenCode's default free model refused ACP requests in testing: some free models restrict use to OpenCode's own interface. A new session does not change that restriction. Connect an eligible provider using `opencode auth login` (or `/connect` inside OpenCode), then choose a provider model with `:PairModel`. Pair uses the CLI's existing provider credentials. [OpenCode's provider guide](https://opencode.ai/docs/providers/#openrouter) explains OpenRouter setup; other provider/model routes remain unverified.
 
 Antigravity's picker loads the account's current catalog using `agy models`. Choosing a model restarts the headless process with `--model` and resumes the same saved conversation. You can also configure an initial `models.antigravity` default. The optional older Codex transport, `transport = "exec"`, does not offer the same streaming or verified session restoration as app-server.
