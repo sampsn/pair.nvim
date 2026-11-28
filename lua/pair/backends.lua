@@ -46,14 +46,18 @@ local presets = {
   opencode = {
     kind = "acp",
     command = "opencode",
-    args = { "acp", "--pure" },
+    -- OpenCode 2.x removed `acp --pure`; `opencode acp` still starts a private
+    -- server that inherits this environment, so the restrictions below apply.
+    args = { "acp" },
     env = {
-      -- OpenCode applies permission rules in JSON key order. Keep the catch-all
-      -- first; Lua table encoding can otherwise put it after the read allows.
+      -- OpenCode applies permission rules in JSON key order (last match wins).
+      -- Keep the catch-all first; Lua table encoding can otherwise put it after
+      -- the read allows, so these are fixed strings rather than encoded tables.
+      -- OpenCode 1.x reads OPENCODE_PERMISSION; 2.x only reads `permission`
+      -- from OPENCODE_CONFIG_CONTENT, which is layered after project config.
       OPENCODE_PERMISSION = '{"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow"}',
-      OPENCODE_CONFIG_CONTENT = vim.json.encode({
-        default_agent = "plan", snapshot = false, share = "disabled",
-      }),
+      OPENCODE_CONFIG_CONTENT = '{"default_agent":"plan","snapshot":false,"share":"disabled",'
+        .. '"permission":{"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow"}}',
     },
     required_mode = "plan",
   },

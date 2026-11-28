@@ -46,15 +46,30 @@ local ok, failure = pcall(function()
   local spec = assert(require("pair.backends").resolve("opencode", {
     command = "codex", agents = {}, models = { opencode = model },
   }))
-  local debug = vim.system({ spec.command, "debug", "agent", "plan", "--pure" }, {
-    env = spec.env, text = true,
+  -- OpenCode 2.x lists agents with ordered permission rules (last match wins).
+  local debug = vim.system({ spec.command, "debug", "agents" }, {
+    cwd = root, env = spec.env, text = true,
   }):wait(30000)
   assert(debug.code == 0, "could not inspect OpenCode plan-agent permissions: " .. tostring(debug.stderr))
-  local tools = assert(vim.json.decode(debug.stdout)).tools
-  assert(type(tools) == "table" and tools.read and tools.glob and tools.grep,
-    "OpenCode plan agent lacks Pair's inspection tools: " .. vim.inspect(tools))
-  for _, name in ipairs({ "edit", "write", "bash", "task", "webfetch" }) do
-    assert(tools[name] == false, "OpenCode plan agent exposes forbidden tool: " .. name)
+  local plan
+  for _, agent in ipairs(assert(vim.json.decode(debug.stdout))) do
+    if agent.id == "plan" then plan = agent end
+  end
+  assert(plan and type(plan.permissions) == "table", "OpenCode did not report a plan agent")
+  local function effect(action)
+    local result
+    for _, rule in ipairs(plan.permissions) do
+      if (rule.action == "*" or rule.action == action) and rule.resource == "*" then
+        result = rule.effect
+      end
+    end
+    return result
+  end
+  for _, name in ipairs({ "read", "glob", "grep" }) do
+    assert(effect(name) == "allow", "OpenCode plan agent lacks Pair's inspection tool: " .. name)
+  end
+  for _, name in ipairs({ "edit", "write", "shell", "bash", "task", "webfetch" }) do
+    assert(effect(name) == "deny", "OpenCode plan agent exposes forbidden tool: " .. name)
   end
   report.restricted_tools = true
 

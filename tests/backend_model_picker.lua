@@ -95,6 +95,16 @@ wait_for(function()
   return selected >= 2
 end, "returning to conversation should restore its selected model")
 
+pair.new_session()
+assert(sessions.save_model(record(), "mock/retired"))
+pick = nil
+pair.model()
+wait_for(function() return pick and pick.items[1] and pick.items[1].value ~= nil end,
+  "model picker should still list choices when a saved model is unavailable")
+pick.callback(alternate)
+wait_for(function() return sessions.read_model(record()) == "mock/model" end,
+  "model picker should recover from an unavailable saved model")
+
 for _, name in ipairs({ "mock", "other", "absent", "locked" }) do
   local base = vim.fn.stdpath("state") .. "/pair/" .. vim.fn.sha256(root) .. "." .. name
   vim.fn.delete(base .. ".records", "rf")

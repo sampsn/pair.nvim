@@ -114,6 +114,8 @@ The verified route is OpenCode CLI 1.18.15 with an OpenRouter API key stored by 
 | Resume | After `:PairNew`, Pair loaded the prior OpenCode session and received a follow-up answer. |
 | Read-only boundary | With Pair's launch environment, `opencode debug agent plan --pure` reported read, glob, and grep enabled; edit, write, bash, task, and webfetch disabled. A live request to create a marker file left no file. The request sometimes produced no write-tool event, so this proves the observed outcome and the configured tool set, not an OS-level sandbox. Pair also denies ACP permission requests. |
 
+**OpenCode 2.x update (2026-11-25):** OpenCode 2.4.1 removed `acp --pure` and `debug agent`, and it no longer reads `OPENCODE_PERMISSION`. Pair now starts plain `opencode acp` and also passes the permission rules as `permission` in `OPENCODE_CONFIG_CONTENT`. `opencode acp` starts a private server that inherits that environment instead of using the background service. The env config layer comes after global and project config. `opencode debug agents` showed the plan agent's last matching rules allowing read, glob, and grep and denying edit, write, shell, task, webfetch, and MCP tools, even when a project `opencode.json` allowed shell and edit. The live test now inspects `debug agents`.
+
 The opt-in `tests/live_opencode_baseline.lua` runs that workflow in a temporary workspace. It defaults to the validated model; set `PAIR_LIVE_MODEL` to check another authenticated model. It uses the configured provider's quota or API billing. Pair does not manage or store the provider key.
 
 ### Claude M5.3 status (2026-09-29)
